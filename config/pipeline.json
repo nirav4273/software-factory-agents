@@ -1,0 +1,6 @@
+{
+  "trigger_label": "factory",
+  "stages": ["pm", "architect", "dev", "qa", "reviewer", "pr"],
+  "draft_pr": true,
+  "max_concurrent_issues": 1
+}

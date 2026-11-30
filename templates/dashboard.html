@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: stat tiles + scrollable issue cards, sticky header */
+:root {
+  --bg: #0d0f14;
+  --surface: #161923;
+  --surface2: #1e2232;
+  --border: #262c3d;
+  --text: #e2e8f0;
+  --muted: #5a6480;
+  --accent: #6366f1;
+  --accent-dim: rgba(99,102,241,0.15);
+  --green: #22c55e;
+  --green-dim: rgba(34,197,94,0.12);
+  --yellow: #f59e0b;
+  --yellow-dim: rgba(245,158,11,0.12);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.12);
+  --blue: #3b82f6;
+  --blue-dim: rgba(59,130,246,0.12);
+  --mono: 'JetBrains Mono', monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f1f4f9;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f1f4f9;
+  --surface: #ffffff;
+  --surface2: #f8fafc;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  padding: 20px 20px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon {
+  width: 32px; height: 32px;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  display: grid; place-items: center;
+  font-size: 16px;
+}
+h1 { font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+.repo-tag {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+.meta { font-size: 0.72rem; color: var(--muted); text-align: right; }
+.meta .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 5px; vertical-align: middle; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.stat-value { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+.stat.active .stat-value { color: var(--blue); }
+.stat.queued .stat-value { color: var(--yellow); }
+.stat.done .stat-value { color: var(--green); }
+.stat.failed .stat-value { color: var(--red); }
+
+.section-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+
+.issues { display: flex; flex-direction: column; gap: 8px; }
+.issue-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.issue-card.is-active { border-color: var(--accent); background: linear-gradient(135deg, var(--surface) 0%, rgba(99,102,241,0.05) 100%); }
+.issue-card.is-failed { border-color: var(--red); }
+.issue-card.is-done { border-color: var(--green); }
+
+.issue-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+.issue-num {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.issue-title { font-size: 0.875rem; font-weight: 500; flex: 1; min-width: 0; }
+.issue-status {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.status-active { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(59,130,246,0.3); }
+.status-queued { background: var(--yellow-dim); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); }
+.status-done { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+.status-failed { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+
+.pipeline {
+  display: flex;
+  align-items: center;
+}
+.stage-wrap { display: flex; align-items: center; flex: 1; min-width: 0; }
+.stage {
+  flex: 1;
+  font-size: 0.65rem;
+  font-weight: 500;
+  text-align: center;
+  padding: 4px 2px;
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+}
+.stage.s-done { background: var(--green-dim); color: var(--green); }
+.stage.s-active { background: var(--accent-dim); color: var(--accent); font-weight: 700; box-shadow: 0 0 0 1px var(--accent); }
+.stage.s-failed { background: var(--red-dim); color: var(--red); }
+.stage.s-pending { background: var(--surface2); color: var(--muted); }
+.stage-arrow { color: var(--border); font-size: 0.6rem; padding: 0 2px; flex-shrink: 0; }
+
+.issue-link {
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-decoration: none;
+  font-family: var(--mono);
+  display: inline-block;
+  margin-top: 8px;
+}
+.issue-link:hover { color: var(--accent); }
+
+footer {
+  margin-top: 20px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stage { font-size: 0.58rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">⚙️</div>
+    <div><h1>Factory Dashboard</h1></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span class="repo-tag" id="repo-tag">loading…</span>
+    <div class="meta"><span class="dot"></span><span id="last-updated">—</span></div>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat active"><div class="stat-value" id="s-active">—</div><div class="stat-label">Active</div></div>
+  <div class="stat queued"><div class="stat-value" id="s-queued">—</div><div class="stat-label">Queued</div></div>
+  <div class="stat done"><div class="stat-value" id="s-done">—</div><div class="stat-label">Done</div></div>
+  <div class="stat failed"><div class="stat-value" id="s-failed">—</div><div class="stat-label">Failed</div></div>
+</div>
+
+<div class="section-label">Pipeline Issues</div>
+<div class="issues" id="issues-list"><div style="text-align:center;padding:40px;color:var(--muted)">Loading…</div></div>
+
+<footer>Last refreshed: <span id="refresh-time">—</span> · auto-refreshes every 60s</footer>
+
+<script>
+const STAGES = ['spec','arch','build','validated','reviewed','done'];
+const STAGE_LABELS = { spec:'Spec', arch:'Arch', build:'Build', validated:'QA', reviewed:'Review', done:'PR' };
+
+function stageState(labelNames, stage) {
+  if (labelNames.includes('factory:failed')) return 'failed';
+  if (labelNames.includes('factory:done')) return 'done';
+  const topIdx = STAGES.map((s,i) => labelNames.includes('factory:'+s) ? i : -1).filter(i => i >= 0);
+  const max = topIdx.length > 0 ? Math.max(...topIdx) : -1;
+  const idx = STAGES.indexOf(stage);
+  if (idx <= max) return 'done';
+  if (idx === max + 1) return 'active';
+  return 'pending';
+}
+
+function statusOf(labels) {
+  if (labels.includes('factory:failed')) return ['failed','Failed'];
+  if (labels.includes('factory:done')) return ['done','Done'];
+  if (STAGES.some(s => labels.includes('factory:'+s))) return ['active','Running'];
+  return ['queued','Queued'];
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function render(data) {
+  if (!data || !data.issues) return;
+
+  const repo = data.repo || 'nirav4273/expense-analyser';
+  document.getElementById('repo-tag').textContent = repo;
+
+  let active=0, queued=0, done=0, failed=0;
+  const html = data.issues.map(issue => {
+    const labels = (issue.labels || []).map(l => typeof l === 'string' ? l : l.name);
+    const [statusKey, statusText] = statusOf(labels);
+    if (statusKey === 'active') active++;
+    else if (statusKey === 'queued') queued++;
+    else if (statusKey === 'done') done++;
+    else if (statusKey === 'failed') failed++;
+
+    const pipeline = STAGES.map((s, i) => {
+      const ss = stageState(labels, s);
+      const cls = ss === 'done' ? 's-done' : ss === 'active' ? 's-active' : ss === 'failed' ? 's-failed' : 's-pending';
+      const arrow = i < STAGES.length - 1 ? '<span class="stage-arrow">›</span>' : '';
+      return `<div class="stage-wrap"><span class="stage ${cls}">${STAGE_LABELS[s]}</span>${arrow}</div>`;
+    }).join('');
+
+    const cardCls = statusKey === 'active' ? 'is-active' : statusKey === 'done' ? 'is-done' : statusKey === 'failed' ? 'is-failed' : '';
+    return `<div class="issue-card ${cardCls}">
+      <div class="issue-header">
+        <span class="issue-num">#${issue.number}</span>
+        <span class="issue-title">${escHtml(issue.title)}</span>
+        <span class="issue-status status-${statusKey}">${statusText}</span>
+      </div>
+      <div class="pipeline">${pipeline}</div>
+      <a class="issue-link" href="${escHtml(issue.url)}" target="_blank" rel="noopener">${escHtml(issue.url)} ↗</a>
+    </div>`;
+  }).join('');
+
+  document.getElementById('issues-list').innerHTML = html || '<div style="text-align:center;padding:40px;color:var(--muted)">No factory issues found.</div>';
+  document.getElementById('s-active').textContent = active;
+  document.getElementById('s-queued').textContent = queued;
+  document.getElementById('s-done').textContent = done;
+  document.getElementById('s-failed').textContent = failed;
+  document.getElementById('last-updated').textContent = active > 0 ? `${active} running` : 'pipeline idle';
+  document.getElementById('refresh-time').textContent = new Date().toLocaleTimeString();
+}
+
+async function loadStatus() {
+  try {
+    const r = await fetch('factory-status.json?t=' + Date.now());
+    if (r.ok) { render(await r.json()); return; }
+  } catch {}
+  // Fallback: embedded snapshot
+  render(window.__FACTORY_SNAPSHOT__);
+}
+
+// Embedded snapshot (updated by /factory monitor)
+window.__FACTORY_SNAPSHOT__ = {
+  repo: 'nirav4273/expense-analyser',
+  issues: [
+    { number: 2, title: "Feature 2: File Upload & PDF/Text Parsing",    labels: ["factory"], url: "https://github.com/nirav4273/expense-analyser/issues/2" },
+    { number: 3, title: "Feature 3: AI Transaction Extraction",          labels: ["factory"], url: "https://github.com/nirav4273/expense-analyser/issues/3" },
+    { number: 4, title: "Feature 4: UPI Channel & App Detection",        labels: ["factory"], url: "https://github.com/nirav4273/expense-analyser/issues/4" },
+    { number: 5, title: "Feature 5: Expense Dashboard",                  labels: ["factory"], url: "https://github.com/nirav4273/expense-analyser/issues/5" },
+    { number: 6, title: "Feature 6: AI Savings Suggestions",             labels: ["factory"], url: "https://github.com/nirav4273/expense-analyser/issues/6" },
+    { number: 7, title: "Feature 7: CSV Export",                         labels: ["factory"], url: "https://github.com/nirav4273/expense-analyser/issues/7" }
+  ]
+};
+
+loadStatus();
+let secs = 60;
+setInterval(() => {
+  secs--;
+  if (secs <= 0) { secs = 60; loadStatus(); }
+}, 1000);
+</script>
+</body>
+</html>

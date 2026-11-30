@@ -1,0 +1,21 @@
+{
+  "name": "software-factory",
+  "version": "1.0.0",
+  "description": "Automated GitHub issue → PR pipeline for Claude Code. /planner researches ideas and creates issues; /factory builds them into draft PRs through a 6-stage AI pipeline.",
+  "keywords": ["github", "automation", "ci", "pipeline", "agents"],
+  "claude_code": {
+    "agents": ".claude/agents",
+    "commands": ".claude/commands",
+    "skills": ".claude/skills"
+  },
+  "env_required": {
+    "FACTORY_HOME": "Absolute path to this plugin directory. Set in your shell profile before running Claude Code."
+  },
+  "setup": {
+    "windows": "install.ps1",
+    "unix": "install.sh"
+  },
+  "dependencies": {
+    "gh": "GitHub CLI (https://cli.github.com) — authenticated with repo access"
+  }
+}

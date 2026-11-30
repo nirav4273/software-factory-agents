@@ -1,0 +1,14 @@
+# Runtime outputs — user-specific, not committed
+output/
+factory-status.json
+
+# Local config contains absolute paths — users set these up themselves
+# Commit the template (repos.json with empty repos array) but not local overrides
+# config/repos.json is committed as an empty template
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
